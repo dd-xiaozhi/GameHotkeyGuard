@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>游戏防误触</title>
+<style>
+:root{font:14px "Microsoft YaHei UI","Microsoft YaHei",sans-serif;color:#172c30;background:#f1f5f5;--green:#007968;--muted:#5c7176;--line:#dfe8e7;--wash:#e3f6ef}
+*{box-sizing:border-box}
+body{margin:0;min-width:326px;user-select:none}
+button{border:0;cursor:pointer;color:inherit;background:none;font:inherit;border-radius:9px;padding:8px 12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:background .15s,color .15s}
+button:hover{background:#edf3f2}
+button:focus-visible{outline:3px solid #359cec;outline-offset:2px}
+button:disabled{opacity:.55;cursor:default}
+button:active{transform:translateY(1px)}
+svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
+header,footer,.row,.game,.combo,.bar,.brand,.keyset{display:flex;align-items:center}
+header,footer,.row,.game,.combo,.bar{justify-content:space-between;gap:10px}
+header{background:linear-gradient(110deg,#102d32,#144646);color:white;height:106px;padding:0 30px;position:relative;isolation:isolate;overflow:hidden}
+header:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(118deg,transparent 0 14px,#9efce211 14px 15px);mask-image:linear-gradient(90deg,transparent 24%,#000 66%,transparent 94%);z-index:-1}
+.brand{gap:15px}
+.brand>svg{width:48px;height:55px;stroke:#7bf2ce;stroke-width:1.65}
+h1,h2,p{margin:0}
+h1{font-size:23px;letter-spacing:1px}
+#state{display:flex;align-items:center;gap:8px;color:#cde3e0;font-size:13px;margin-top:7px}
+#state:before{content:"";width:7px;height:7px;border-radius:100%;background:#64ecad;box-shadow:0 0 0 4px #58dfa61c}
+#state.off:before{background:#ffc073}
+#toggle{border:1px solid #ffffff55;background:#ffffff0c;color:#f4fffb;padding:10px 17px}
+#toggle:hover{background:#ffffff22}
+.art{position:absolute;right:21%;width:265px;height:148px;opacity:.74;z-index:-1;transform:rotate(-12deg) skewX(12deg);top:-14px}
+main{max-width:1200px;margin:auto;display:grid;grid-template-columns:minmax(290px, .81fr) minmax(380px,1.19fr);gap:18px;padding:20px 24px;height:calc(100vh - 179px);min-height:462px}
+aside{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(210px,1fr) auto;gap:16px;min-width:0}
+section{min-width:0;border:1px solid var(--line);background:white;border-radius:16px;box-shadow:0 3px 8px #1a473d05;display:flex;flex-direction:column;min-height:0;padding:18px 20px}
+h2{font-size:17px;display:flex;gap:9px;align-items:center;white-space:nowrap}
+h2 svg{color:var(--green);width:21px;height:21px}
+p,.muted{font-size:13px;color:var(--muted);line-height:1.6}
+.text{color:var(--green);font-size:13px;font-weight:600;padding:7px}
+.text:hover{background:var(--wash)}
+#games,#keys{overflow:auto;scrollbar-width:thin;scrollbar-color:#cedcda transparent;min-height:0;flex:1}
+#games{margin:11px -4px 10px}
+.game{padding:11px 5px;border-top:1px solid #eef2f1}
+.game:first-child{border-top:none}
+.avatar{border-radius:10px;display:grid;place-items:center;background:#ebf1f5;color:#405765;width:39px;height:39px;flex:none}
+.avatar svg{width:23px;height:23px}
+.avatar.on{background:var(--wash);color:var(--green)}
+.details{min-width:0;flex:1}
+.details b{display:flex;align-items:center;gap:7px;overflow-wrap:anywhere}
+.details em{font:600 11px "Segoe UI",sans-serif;color:#50716d;background:#eef4f3;padding:2px 6px;border-radius:5px}
+.details small{display:block;overflow-wrap:anywhere}
+.details small{font:12px "Segoe UI",sans-serif;color:var(--muted);margin-top:4px}
+.switch{background:#a3b2b4;position:relative;flex:none;width:37px;height:22px;border-radius:15px;padding:0}
+.switch:after{content:"";width:16px;height:16px;position:absolute;left:3px;background:white;border-radius:50%;transition:transform .16s;box-shadow:0 1px 3px #0002}
+.switch[aria-checked=true]{background:var(--green)}
+.switch[aria-checked=true]:after{transform:translateX(15px)}
+.switch:hover{filter:brightness(.92)}
+#pick{border:1px dashed #b4c7c4;color:#295452;min-height:36px;font-size:13px}
+#exitCard p{margin:7px 0 12px}
+#exitRow{min-height:39px;border-radius:9px;padding:4px 6px 4px 10px;background:#f3f7f7}
+#exitRow button{padding:6px}
+#exitRow>.keyset{flex-wrap:wrap}
+#exitRow .row{gap:1px}
+#mode{display:flex;padding:4px;background:#eff4f4;border-radius:10px;margin:14px 0 10px}
+#mode button{flex:1;font-size:13px;font-weight:600;color:#52676c;padding:7px}
+#mode button[aria-pressed=true]{background:#fff;color:var(--green);box-shadow:0 1px 4px #18353520;border-radius:7px}
+.bar{font-size:13px;color:var(--muted);min-height:31px;margin-bottom:8px}
+#win{display:flex;align-items:center;gap:9px;color:#253e40;white-space:nowrap}
+#win button{zoom:.89}
+#keys{margin:0 -4px;padding:0 4px}
+.combo{border-top:1px solid #e9eeee;padding:7px 6px;min-height:44px}
+.combo:hover,.combo:focus-within{background:#f5f9f9;border-radius:9px}
+.keyset{gap:6px;color:#7a8e91;font:13px "Segoe UI",sans-serif;flex-wrap:wrap}
+kbd{display:inline-block;color:#233d40;text-align:center;font:600 13px/22px "Cascadia Mono",Consolas,monospace;background:linear-gradient(#fff,#f6f8f9);min-width:28px;padding:0 7px;border:1px solid #cfdcda;border-bottom-width:2px;border-radius:6px;box-shadow:0 1px 1px #3355480a}
+.combo small{margin-left:auto;color:var(--muted);font-size:12px}
+.remove{padding:5px;color:#a62f38}
+.remove:hover{background:#ffebeb}
+.combo .remove{opacity:0}
+.combo:hover .remove,.combo:focus-within .remove{opacity:1}
+.primary{background:var(--green);color:white;font-weight:600}
+.primary:hover{background:#005f52}
+#add{font-size:13px;padding:8px 13px}
+footer{background:white;border-top:1px solid var(--line);min-height:73px;padding:12px 25px}
+footer .row{gap:10px}
+#statusHint{overflow-wrap:anywhere}
+footer button{white-space:nowrap}
+#save{padding:11px 22px}
+#hide{border:1px solid #d7e2e0;padding:10px 16px}
+#quit{color:#53676c}
+#notice{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#173b39;color:white;z-index:3;border-radius:10px;padding:12px 20px;box-shadow:0 8px 36px #082f3733;max-width:90%}
+#notice:empty{display:none}
+dialog{border:none;border-radius:18px;padding:28px;color:inherit;box-shadow:0 15px 60px #0d293940;text-align:center;width:min(360px,90vw)}
+dialog::backdrop{background:#0a222888;backdrop-filter:blur(3px)}
+dialog svg{width:48px;height:48px;color:var(--green)}
+dialog h2{justify-content:center;margin:11px 0 6px}
+dialog button{margin-top:18px;background:#eff5f4}
+.empty{text-align:center;padding:24px 0}
+[hidden]{display:none!important}
+@media(hover:none){.combo .remove{opacity:1}}
+@media(max-height:677px){header{height:82px}main{height:calc(100vh - 144px);padding:12px 18px;min-height:400px}section{padding:12px 15px}footer{min-height:62px;padding:8px 18px}.combo{padding:5px;min-height:39px}aside{gap:12px}#mode{margin:9px 0 6px}.game{padding:7px 5px}}
+@media(max-width:750px){main{height:auto;display:flex;flex-direction:column;padding:14px}aside{grid-template-rows:auto auto}#games{max-height:220px}#keys{max-height:350px}footer{flex-wrap:wrap;padding:12px 14px}header{padding:0 16px}.art{display:none}.brand>svg{width:35px}h1{font-size:19px}#toggle{padding:9px}#statusHint{width:100%}section{padding:14px}.bar{flex-wrap:wrap}}
+@media(max-width:475px){.combo small,.brand>svg,#toggle svg{display:none}#state{font-size:11px}footer .row{flex-wrap:wrap;gap:3px}#save,#hide{padding:9px}#mode button{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body inert>
+<svg style="display:none" aria-hidden="true">
+<symbol id="pad" viewBox="0 0 24 24"><path d="M8 5h8q4 0 5 5l1 7q0 5-4 2l-3-3H9l-3 3q-4 3-4-2l1-7q1-5 5-5Z"/><path d="M6 10.5h5M8.5 8v5m7-2h.1m2.4-2h.1"/></symbol>
+<symbol id="kb" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8"/></symbol>
+<symbol id="out" viewBox="0 0 24 24"><path d="M10 4H5q-2 0-2 2v12q0 2 2 2h5M9 12h12m-5-5 5 5-5 5"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="del" viewBox="0 0 24 24"><path d="M4 6h16M6 6l1 15h10l1-15M9 6V3h6v3m-5 4v7m4-7v7"/></symbol>
+</svg>
+<header>
+<div class="brand"><svg viewBox="0 0 44 48"><path d="M22 2 41 9v12q0 15-19 25Q3 36 3 21V9Z" fill="#1e5e56"/><path d="m13 23 6 6 13-14" stroke-width="3.8"/></svg><div><h1>游戏防误触</h1><div id="state" role="status">正在加载设置</div></div></div>
+<svg class="art" viewBox="0 0 260 148" aria-hidden="true"><g id="art"></g></svg>
+<button id="toggle"></button>
+</header>
+<main>
+<aside>
+<section><div class="row"><h2><svg><use href="#pad"/></svg>保护游戏</h2><button class="text" id="refresh"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-1 6M20 4v7h-7"/></svg>重新扫描</button></div>
+<p id="summary">正在扫描本地游戏库…</p><div id="games"></div>
+<button id="pick"><svg><use href="#plus"/></svg>选择游戏程序</button></section>
+<section id="exitCard"><h2><svg><use href="#out"/></svg>退出保护快捷键</h2><p>仅在游戏中暂停保护，程序继续驻留托盘。</p>
+<div class="row" id="exitRow"><div id="exitKey" class="keyset"></div><div class="row"><button class="text" id="recordExit">录制</button><button id="clear" class="remove" aria-label="清除退出保护快捷键" title="清除退出保护快捷键"><svg><use href="#del"/></svg></button></div></div></section>
+</aside>
+<section><div class="row"><h2><svg><use href="#kb"/></svg>快捷键规则</h2><button class="primary" id="add"><svg><use href="#plus"/></svg>录制快捷键</button></div>
+<div id="mode"><button id="deny">黑名单</button><button id="allow">仅使用白名单</button></div>
+<div class="bar"><span id="listHint"></span><div id="win">屏蔽 Win 键<button class="switch" id="blockWin" role="switch" aria-label="屏蔽 Win 键"></button></div></div>
+<div id="keys"></div></section>
+</main>
+<footer><div class="muted" id="statusHint">尚未匹配游戏 · 请保持程序在托盘运行</div>
+<div class="row"><button id="quit">退出程序</button><button id="hide">收至托盘</button><button class="primary" id="save">保存设置</button></div></footer>
+<div id="notice" role="status"></div>
+<dialog id="capture"><svg><use href="#kb"/></svg><h2 id="prompt">请按下快捷键</h2><p id="help"></p><button id="cancel">取消录制　Esc</button></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const send=msg=>window.ipc.postMessage(msg);
+const items=s=>s.split(/[,，]/).map(k=>k.trim()).filter(Boolean);
+const idOf=s=>s.toLowerCase();
+const node=(tag,cls,text)=>{
+    const el=document.createElement(tag);
+    el.className=cls;
+    if(text!=null) el.textContent=text;
+    return el;
+};
+let currentStatus='等待游戏进入前台',savedCount=0,cfg,paused=false,found=[],enabled=new Map(),disabled=new Map(),target,noticeTimer,dirty=false;
+for(let i=0;i<24;i++){
+    const k=i%6,r=Math.floor(i/6),lit=[7,12,13,14].includes(i);
+    const label=['Q','W','E','R','T','Y','A','S','D','F','G','H'][i-6]||'';
+    $('art').innerHTML+='<g transform="translate('+k*43+','+r*39+')"><rect width="38" height="34" rx="7" stroke="'+(lit?'#74d8bd':'#a1d8ce')+'" stroke-opacity="'+(lit ? .76 : .19)+'" fill="'+(lit?'#62e9bd':'#92e0ce')+'" fill-opacity="'+(lit ? .13 : .04)+'"/><text x="19" y="22" text-anchor="middle" font-size="14" font-weight="600" fill="'+(lit?'#8ef5d4':'#70acaa')+'" stroke="none">'+label+'</text></g>';
+}
+function notice(msg){
+    $('notice').textContent=msg;
+    clearTimeout(noticeTimer);
+    noticeTimer=setTimeout(()=>$('notice').textContent='',3200);
+}
+function changed(){
+    dirty=true;$('notice').textContent='';
+    $('save').textContent='保存更改';
+}
+function status(){
+    $('state').classList.toggle('off',paused);
+    $('state').textContent=paused?'保护已暂停 · 点击右侧按钮恢复':savedCount?currentStatus:'待机中 · 暂未开启游戏';
+    $('toggle').innerHTML='<svg viewBox="0 0 24 24">'+(paused?'<path d="M7 4v16l13-8z"/>':'<path d="M8 5v14M16 5v14" stroke-width="3"/>')+'</svg>'+(paused?'恢复保护':'暂停保护');
+}
+function games(){
+    const list=$('games');
+    const map=new Map(found.map(g=>[idOf(g.exe),g]));
+    for(const [id,exe] of [...enabled,...disabled]){
+        if(!map.has(id))map.set(id,{name:id==='valorant-win64-shipping.exe'?'无畏契约':exe.slice(0,-4),exe,source:'已配置'});
+    }
+    list.replaceChildren();
+    for(const [id,g] of map){
+        const row=node('div','game');
+        const art=node('div','avatar');
+        art.innerHTML='<svg><use href="#pad"/></svg>';
+        const details=node('div','details');
+        const title=node('b','',g.name);
+        title.append(node('em','',g.source));
+        details.append(title,node('small','',g.exe));
+        details.title=g.exe;
+        const button=node('button','switch');
+        button.setAttribute('role','switch');
+        button.setAttribute('aria-label',g.name);
+        const paint=()=>{
+            art.classList.toggle('on',enabled.has(id));
+            button.setAttribute('aria-checked',enabled.has(id));
+        };
+        paint();
+        button.onclick=()=>{
+            if(enabled.delete(id))disabled.set(id,g.exe);
+            else{disabled.delete(id);enabled.set(id,g.exe)}
+            changed();paint();summary();
+        };
+        row.append(art,details,button);
+        list.append(row);
+    }
+    if(!map.size)list.append(node('p','empty','暂未找到游戏，请选择游戏主程序。'));
+    summary();
+}
+function summary(){
+    $('summary').textContent='本机发现 '+found.length+' 款 · 已选择 '+enabled.size+' 款';
+}
+function keycaps(el,text){
+    el.replaceChildren();
+    text.split('+').forEach((key,i)=>{
+        if(i) el.append(node('span','','+'));
+        el.append(node('kbd','',key.trim()));
+    });
+}
+function exitKey(){
+    if(cfg.exit)keycaps($('exitKey'),cfg.exit);
+    else $('exitKey').textContent='未设置 · 仅手动暂停';
+    $('clear').hidden=!cfg.exit;
+    $('recordExit').textContent=cfg.exit?'重录':'录制';
+}
+function renderKeys(){
+    const white=cfg.whitelist, field=white?'allowed':'blocked';
+    $('deny').setAttribute('aria-pressed',!white);
+    $('allow').setAttribute('aria-pressed',white);
+    $('win').hidden=white;
+    $('blockWin').setAttribute('aria-checked',cfg.block_win);
+    const keys=items(cfg[field]);
+    $('listHint').textContent=white?'只放行以下组合和普通按键。Win 键禁用，静步请添加 Shift + 移动键。':'仅拦截下列 '+keys.length+' 组快捷键';
+    const list=$('keys');
+    list.replaceChildren();
+    const hints={'Alt+Tab':'切换窗口','Alt+Esc':'切换窗口','Alt+F4':'关闭窗口','Alt+Space':'窗口菜单 / uTools','Ctrl+Esc':'开始菜单','Ctrl+Alt+A':'常用截图键','Ctrl+Alt+W':'常用唤醒键'};
+    keys.forEach((shortcut,i)=>{
+        const row=node('div','combo'),caps=node('div','keyset'),del=node('button','remove');
+        keycaps(caps,shortcut);
+        del.title='删除 '+shortcut;
+        del.setAttribute('aria-label',del.title);
+        del.innerHTML='<svg><use href="#del"/></svg>';
+        del.onclick=()=>{
+            keys.splice(i,1);
+            cfg[field]=keys.join(', ');
+            changed();renderKeys();
+            $('keys').querySelectorAll('button')[Math.min(i,keys.length-1)]?.focus({preventScroll:true});
+        };
+        row.append(caps,node('small','',hints[shortcut]||''),del);
+        list.append(row);
+    });
+    if(!keys.length)list.append(node('p','empty',white?'未添加组合，所有受管快捷键将被拦截。':'点击「录制快捷键」添加要拦截的组合。'));
+}
+function record(field){
+    target=field;
+    $('prompt').textContent='正在准备录制…';
+    $('help').textContent=field==='exit'?'请使用 Ctrl 或 Alt 加主键。留空时不设退出保护快捷键。':'支持 Ctrl、Alt、Shift 组合或单独的功能键。';
+    $('capture').showModal();
+    send('record');
+}
+function cancel(){
+    if(!$('capture').open)return;
+    target=null;
+    $('capture').close();
+    send('cancel');
+}
+$('capture').oncancel=e=>{e.preventDefault();cancel()};
+$('cancel').onclick=cancel;
+window.addEventListener('blur',cancel);
+$('add').onclick=()=>record(cfg.whitelist?'allowed':'blocked');
+$('recordExit').onclick=()=>record('exit');
+$('clear').onclick=()=>{cfg.exit='';changed();exitKey()};
+$('refresh').onclick=()=>{$('refresh').disabled=true;$('summary').textContent='正在扫描本地游戏库…';send('scan')};
+$('pick').onclick=()=>send('pick');
+$('toggle').onclick=()=>send('toggle');
+$('blockWin').onclick=()=>{cfg.block_win=!cfg.block_win;changed();renderKeys()};
+for(const id of ['allow','deny'])$(id).onclick=()=>{
+    if(cfg.whitelist===(id==='allow'))return;
+    cfg.whitelist=id==='allow';changed();renderKeys();$('keys').scrollTop=0;
+};
+$('save').onclick=()=>{
+    cfg.games=[...enabled.values()].join(', ');
+    cfg.disabled=[...disabled.values()];
+    $('save').disabled=true;document.body.inert=true;
+    send('save:'+JSON.stringify(cfg));
+};
+for(const id of ['hide','quit'])$(id).onclick=()=>{
+    if(!dirty||confirm('还有未保存的更改，确定放弃吗？'))send(id);
+};
+window.receive=data=>{
+    if(data.settings){
+        cfg=data.settings;document.body.inert=false;
+        enabled=new Map(items(cfg.games).map(exe=>[idOf(exe),exe]));
+        disabled=new Map(cfg.disabled.map(exe=>[idOf(exe),exe]));
+        savedCount=enabled.size;games();renderKeys();exitKey();
+    }
+    if(data.games){found=data.games;$('refresh').disabled=false;games()}
+    if(data.picked){
+        const id=idOf(data.picked);
+        enabled.set(id,data.picked);disabled.delete(id);
+        games();changed();$('games').scrollTop=$('games').scrollHeight;
+    }
+    if(data.status)currentStatus=data.status;
+    if(data.last)$('statusHint').textContent=data.last;
+    if('paused' in data){paused=data.paused;status()}
+    if(data.recording)$('prompt').textContent='请按下快捷键';
+    if(data.cancel || data.error || data.combo)$('capture').close();
+    if(data.cancel || data.error)target=null;
+    if(data.combo && target){
+        const combo=data.combo,field=target;
+        target=null;
+        if(field==='exit'){
+            if(!/^(Ctrl|Alt)\+/.test(combo))return notice('退出保护快捷键需包含 Ctrl 或 Alt。');
+            cfg.exit=combo;exitKey();
+        }else{
+            const keys=items(cfg[field]);
+            const canonical=k=>k.toLowerCase().replaceAll(' ','').split('+').sort().join('+');
+            if(keys.some(k=>canonical(k)===canonical(combo)))return notice('快捷键已在列表中');
+            cfg[field]=[...keys,combo].join(', ');
+            renderKeys();$('keys').scrollTop=$('keys').scrollHeight;
+        }
+        changed();
+    }
+    if(data.error){document.body.inert=false;$('save').disabled=false;notice(data.error)}
+    if(data.saved){
+        document.body.inert=false;savedCount=enabled.size;dirty=false;$('save').disabled=false;$('save').textContent='保存设置';status();
+        notice('设置已保存');
+    }
+};
+send('ready');
+</script></body></html>
