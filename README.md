@@ -1,6 +1,20 @@
+<p align="center">
+  <img src="docs/logo.png" width="96" height="96" alt="游戏防误触键盘盾牌标志">
+</p>
+
 # 游戏防误触 0.2.2
 
 Windows x64 便携工具。使用系统 Microsoft Edge WebView2 运行时显示本地设置页，无需另装浏览器、游戏插件或键盘驱动。
+
+## 使用演示
+
+以《无畏契约》为例，打开游戏右侧的开关，在「黑名单」中开启「屏蔽 Win 键」并保留 `Alt + Tab`，然后点击「保存设置」和「收至托盘」。游戏在前台时，保护自动生效。
+
+![开启游戏保护、录制和删除快捷键、查看白名单、设置退出保护键、保存并收至托盘](docs/usage.gif)
+
+[下载高清演示（MP4，约 34 秒）](https://github.com/dd-xiaozhi/GameHotkeyGuard/releases/download/v0.2.2/GameHotkeyGuard-0.2.2-guide.mp4)
+
+演示中的 `Ctrl + Alt + F12` 是手动录制的示例，按下后只暂停保护，程序继续运行。默认留空，无法用快捷键暂停保护。
 
 ## 启动与升级
 
