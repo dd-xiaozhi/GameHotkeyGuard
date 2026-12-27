@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/logo.png" width="96" height="96" alt="游戏防误触键盘盾牌标志">
+  <img src="https://cdn.jsdelivr.net/gh/dd-xiaozhi/GameHotkeyGuard@804cea5a3adf60f755689a2b6764ec2178beebde/docs/logo.png" width="96" height="96" alt="游戏防误触键盘盾牌标志">
 </p>
 
 # 游戏防误触 0.2.2
